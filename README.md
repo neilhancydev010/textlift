@@ -4,7 +4,7 @@ TextLift turns photos and scans of pages into text, and keeps the page's layout:
 
 Everything happens in your browser. Your images are never uploaded.
 
-**Live site:** `https://YOUR-USERNAME.github.io/textlift/`
+**Live site:** <https://neilhancydev010.github.io/textlift/>
 
 ![TextLift on a desktop: the list of images, the page with an area selected, and its text](docs/desktop-light.png)
 
