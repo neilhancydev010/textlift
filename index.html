@@ -134,6 +134,7 @@
         <div class="export" role="group" aria-label="Export all images">
           <button type="button" id="copy-all">Copy all text</button>
           <button type="button" id="save-txt">Download .txt</button>
+          <button type="button" id="make-scans">Scanned pages PDF</button>
           <button type="button" class="primary" id="make-pdf">Make PDF</button>
         </div>
       </section>
@@ -168,6 +169,23 @@
         <div class="dialog-actions">
           <button type="button" id="pdf-cancel">Cancel</button>
           <button type="button" class="primary" id="pdf-go">Make PDF</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="scans" aria-labelledby="scans-title">
+      <form method="dialog">
+        <h2 id="scans-title">Scanned pages PDF</h2>
+        <p class="hint">Each image on its own page, as a picture. No OCR needed, but the text can't be selected or searched.</p>
+        <div class="fields">
+          <label>Paper<select id="scans-size"><option value="a4">A4</option><option value="letter">Letter</option><option value="image">Match image</option></select></label>
+          <label>Margins<select id="scans-margin"><option value="0">None</option><option value="18">Narrow</option><option value="36">Normal</option></select></label>
+        </div>
+        <p id="scans-progress" role="status" hidden></p>
+        <p class="warning" id="scans-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="scans-cancel">Cancel</button>
+          <button type="button" class="primary" id="scans-go">Save PDF</button>
         </div>
       </form>
     </dialog>

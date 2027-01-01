@@ -117,6 +117,24 @@ export async function inspect(file: Blob): Promise<Inspected> {
   }
 }
 
+/**
+ * The picture as it looks, for putting in a PDF. Drawing it again turns it the
+ * right way up and leaves out what cameras hide in files, such as location.
+ */
+export async function toJpeg(file: Blob): Promise<Blob> {
+  const bitmap = await open(file);
+  try {
+    const k = fit(bitmap.width, bitmap.height, MAX_PIXELS);
+    const { canvas, ctx } = makeCanvas(Math.max(1, Math.round(bitmap.width * k)), Math.max(1, Math.round(bitmap.height * k)));
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await toBlob(canvas, 'image/jpeg', 0.92);
+  } finally {
+    bitmap.close();
+  }
+}
+
 function skewOf(bitmap: ImageBitmap): number {
   const s = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
   const { canvas, ctx } = makeCanvas(Math.max(1, Math.round(bitmap.width * s)), Math.max(1, Math.round(bitmap.height * s)));

@@ -6,6 +6,7 @@ import {
   type PDFRef,
 } from 'pdf-lib';
 import { loadFont, subsetFont, type FontFiles, type FontKey, type LoadedFont } from './fonts.ts';
+import { PAGE_SIZES } from './sizes.ts';
 import { columnWidth, findMissing, naturalWidth, typesetLine, type Fonts, type PlacedRun, type TypesetLine } from './typeset.ts';
 
 export interface PdfOptions {
@@ -17,7 +18,6 @@ export interface PdfOptions {
   pageNumbers: boolean;
 }
 
-export const PAGE_SIZES = { a4: [595.28, 841.89], letter: [612, 792] } as const;
 const AUTO_MAX = 11;
 const AUTO_MIN = 7;
 /** Line height as a multiple of font size. Devanagari needs the room for marks. */
@@ -261,4 +261,4 @@ export async function buildPdf(texts: string[], options: PdfOptions, files: Font
   return doc.save({ addDefaultPage: false });
 }
 
-export { findMissing };
+export { findMissing, PAGE_SIZES };

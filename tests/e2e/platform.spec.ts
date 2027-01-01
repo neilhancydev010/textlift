@@ -132,6 +132,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.locator('#language-menu summary').click();
       await check('languages');
       await page.keyboard.press('Escape');
+      await page.click('#make-scans');
+      await check('scanned pages');
+      await page.click('#scans-cancel');
       await app.text.fill('漢');
       await page.click('#make-pdf');
       await expect(page.locator('#pdf-glyphs')).toBeVisible();

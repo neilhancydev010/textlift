@@ -20,6 +20,7 @@ Everything happens in your browser. Your images are never uploaded.
 - **Cleans up photos.** Evens out shadows, straightens tilted pages and enlarges small text. Each step can be switched off, with a preview.
 - **Your edits are safe.** If a new reading would replace text you changed, TextLift asks first, and you can switch back.
 - **Real PDFs.** Text you can select and search, including correctly joined Nepali and Hindi. A4 or Letter.
+- **Scanned pages PDF.** Or skip OCR and put each image on its own page, as a picture.
 - **Works offline** after the first visit, with any language you have already used.
 - **Works with a keyboard and screen reader,** in light and dark themes.
 
@@ -67,9 +68,10 @@ Made for current versions of Chrome, Edge, Firefox and Safari. The full browser 
 - **OCR makes mistakes,** above all with blurry photos, unusual fonts and small accents. Check the result. Picking languages that aren't on the page makes it worse.
 - **Layout is rebuilt with spaces,** in one font. Bold, colours, pictures and font sizes are not kept. Dashes used as bullets become `•` unless you turn that off.
 - **Straightening works up to about 8 degrees.** Turn sideways pages before adding them, unless the camera has recorded which way is up.
-- **Images over 16 megapixels are shrunk** before reading.
+- **Images over 16 megapixels are shrunk** before reading, and in the scanned pages PDF.
 - **Some characters can't go in a PDF,** such as Chinese and emoji. TextLift tells you which ones.
 - **PDF, HEIC and TIFF files can't be opened.**
+- **A scanned pages PDF holds pictures only,** so its text can't be searched. Images are saved again as high-quality JPEG, which also removes hidden details such as the photo's location.
 - Nothing is saved when you close the tab, so export first.
 
 ## Roadmap

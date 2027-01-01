@@ -1,9 +1,13 @@
+import { jpegOf } from '../image/client.ts';
 import type { PdfOptions } from '../pdf/document.ts';
-import { makePdf, missingCharacters } from '../pdf/client.ts';
+import { makePdf, makeScanPdf, missingCharacters } from '../pdf/client.ts';
+import type { ScanOptions } from '../pdf/scans.ts';
 import { hasText, isBusy, notify, readPages, state, subscribe, type Page } from '../state/app.ts';
+import { describeError } from '../state/messages.ts';
 import { $, copyText, h, saveFile, setText } from './dom.ts';
 
 const dialog = $<HTMLDialogElement>('pdf');
+const scans = $<HTMLDialogElement>('scans');
 const many = (n: number): string => (n === 1 ? '1 image has' : `${n} images have`);
 const withoutText = (): Page[] => state.pages.filter((p) => !hasText(p));
 
@@ -102,9 +106,47 @@ async function makeIt(): Promise<void> {
   setText(go, 'Make PDF');
 }
 
+/** Closing the dialog stops the work, so a later run must not be mistaken for it. */
+let scanRun = 0;
+
+async function makeScans(): Promise<void> {
+  const run = ++scanRun;
+  const stopped = (): boolean => run !== scanRun;
+  const pages = [...state.pages];
+  const name = `${baseName()} (scanned).pdf`;
+  const options: ScanOptions = {
+    pageSize: $<HTMLSelectElement>('scans-size').value as ScanOptions['pageSize'],
+    margin: Number($<HTMLSelectElement>('scans-margin').value),
+  };
+  $<HTMLButtonElement>('scans-go').disabled = true;
+  show('scans-error', '');
+  let current = '';
+  try {
+    const jpegs: Blob[] = [];
+    for (const p of pages) {
+      current = p.file.name;
+      show('scans-progress', `Adding image ${jpegs.length + 1} of ${pages.length}…`);
+      jpegs.push(await jpegOf(p.file));
+      if (stopped()) return;
+    }
+    current = '';
+    show('scans-progress', 'Saving the PDF…');
+    const pdf = await makeScanPdf(jpegs, options);
+    if (stopped()) return;
+    saveFile(pdf, 'application/pdf', name);
+    scans.close();
+    notify('info', 'Scanned pages PDF saved to your downloads.');
+  } catch (e) {
+    if (stopped()) return;
+    show('scans-progress', '');
+    show('scans-error', current ? describeError(e, current) : e instanceof Error ? e.message : String(e));
+    $<HTMLButtonElement>('scans-go').disabled = false;
+  }
+}
+
 export function initExport(): void {
   subscribe(() => {
-    for (const id of ['copy-all', 'save-txt', 'make-pdf']) $<HTMLButtonElement>(id).disabled = !state.pages.length;
+    for (const id of ['copy-all', 'save-txt', 'make-scans', 'make-pdf']) $<HTMLButtonElement>(id).disabled = !state.pages.length;
   });
   $('copy-all').addEventListener('click', async () => {
     const text = await allText();
@@ -118,6 +160,15 @@ export function initExport(): void {
     saveFile(text, 'text/plain;charset=utf-8', `${baseName()}.txt`);
     notify('info', 'Text file saved to your downloads.');
   });
+  $('make-scans').addEventListener('click', () => {
+    show('scans-progress', '');
+    show('scans-error', '');
+    $<HTMLButtonElement>('scans-go').disabled = false;
+    scans.showModal();
+  });
+  $('scans-go').addEventListener('click', () => void makeScans());
+  $('scans-cancel').addEventListener('click', () => scans.close());
+  scans.addEventListener('close', () => scanRun++);
   $('make-pdf').addEventListener('click', () => void openPdf());
   $('pdf-go').addEventListener('click', () => void makeIt());
   $('pdf-cancel').addEventListener('click', () => dialog.close());
