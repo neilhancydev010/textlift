@@ -13,6 +13,10 @@ export const outline = (text: string): string => {
   return text.trimEnd().split('\n').map((l) => (l ? `${widths.indexOf(indent(l))}|${l.trim().replace(/ +/g, ' ')}` : '')).join('\n');
 };
 
+/** The name a download gets. WebKit's Linux build swaps spaces for underscores. */
+export const savedAs = (name: string, browserName: string): string =>
+  browserName === 'webkit' && process.platform === 'linux' ? name.replaceAll(' ', '_') : name;
+
 interface Fixtures {
   site: Awaited<ReturnType<typeof serve>>;
   app: App;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { expect, image, outline, test, truth } from './app.ts';
+import { expect, image, outline, savedAs, test, truth } from './app.ts';
 
 test('reads the test pages with their layout', async ({ app }) => {
   const names = ['bullets', 'questions', 'columns', 'table', 'skewed'];
@@ -116,7 +116,7 @@ test('layout settings rebuild the text without OCR', async ({ app, page }) => {
   await expect(page.locator('#progress')).toBeHidden();
 });
 
-test('exports PDF and text in the chosen order', async ({ app, page }) => {
+test('exports PDF and text in the chosen order', async ({ app, page, browserName }) => {
   await app.languages('eng', 'nep');
   await app.add('nepali.png', 'bullets.png', 'table.png');
   await app.item('bullets.png').locator('.grip').focus();
@@ -138,7 +138,7 @@ test('exports PDF and text in the chosen order', async ({ app, page }) => {
   await expect(page.locator('#pdf-missing-title')).toHaveText('1 image has no text yet');
   await expect(page.locator('#pdf-glyphs')).toContainText('漢 (U+6F22)');
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.click('#pdf-go')]);
-  expect(pdf.suggestedFilename()).toBe('bullets and 2 more.pdf');
+  expect(pdf.suggestedFilename()).toBe(savedAs('bullets and 2 more.pdf', browserName));
   const doc = await getDocument({ data: new Uint8Array(readFileSync((await pdf.path())!)), verbosity: 0 }).promise;
   const pages: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {

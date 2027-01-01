@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { expect, test } from './app.ts';
+import { expect, savedAs, test } from './app.ts';
 
-test('puts each image on its own page without OCR', async ({ app, page }) => {
+test('puts each image on its own page without OCR', async ({ app, page, browserName }) => {
   const requests: string[] = [];
   page.on('request', (r) => requests.push(r.url()));
   await app.add('bullets.png', 'exif-6.jpg', 'table.png');
@@ -11,7 +11,7 @@ test('puts each image on its own page without OCR', async ({ app, page }) => {
   await page.click('#make-scans');
   await page.selectOption('#scans-margin', '36');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#scans-go')]);
-  expect(download.suggestedFilename()).toBe('table and 2 more (scanned).pdf');
+  expect(download.suggestedFilename()).toBe(savedAs('table and 2 more (scanned).pdf', browserName));
   await expect(page.locator('#scans')).toBeHidden();
 
   const bytes = readFileSync((await download.path())!);
@@ -34,7 +34,7 @@ test('puts each image on its own page without OCR', async ({ app, page }) => {
   await expect(app.text).toHaveValue(/./);
   await page.click('#make-pdf');
   const [text] = await Promise.all([page.waitForEvent('download'), page.click('#pdf-go')]);
-  expect(text.suggestedFilename()).toBe('table and 2 more.pdf');
+  expect(text.suggestedFilename()).toBe(savedAs('table and 2 more.pdf', browserName));
 });
 
 test('cancelling saves nothing and it can be started again', async ({ app, page }) => {
