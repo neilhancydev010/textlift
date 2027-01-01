@@ -1,0 +1,8 @@
+Price list for March
+
+Item Quantity Price Total
+Pencils 24 5.00 120.00
+Notebooks 10 45.50 455.00
+Rulers 8 12.00 96.00
+Erasers 30 4.25 127.50
+Staplers 2 180.00 360.00

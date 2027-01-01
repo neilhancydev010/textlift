@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# Copied from node_modules by scripts/copy-ocr-files.mjs
+public/ocr/
+test-results/
+playwright-report/
+*.local
+.DS_Store

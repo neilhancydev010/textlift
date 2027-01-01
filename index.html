@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TextLift: get the text out of page photos, layout included</title>
+    <meta name="description" content="Turn photos and scans of pages into text that keeps the page layout. Everything happens on your device." />
+    <meta name="theme-color" content="#1d2f86" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <script src="./theme.js"></script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body data-empty>
+    <header class="band">
+      <div class="band-top">
+        <h1>TextLift</h1>
+        <p class="promise"><svg class="icon"><use href="#i-lock" /></svg>Your images stay on this device</p>
+        <button type="button" class="quiet" id="theme"><svg class="icon"><use href="#i-theme" /></svg><span id="theme-label">Dark</span></button>
+      </div>
+      <div class="controls" role="group" aria-label="Read text">
+        <details class="menu" id="language-menu">
+          <summary><span class="menu-label">Language</span><span id="language-summary">English</span><svg class="icon"><use href="#i-down" /></svg></summary>
+          <fieldset class="menu-panel" id="languages">
+            <legend>Languages on the page</legend>
+            <p class="hint">Pick only the languages that appear. Extra ones make reading slower and less accurate. Each downloads once, the first time it's used.</p>
+          </fieldset>
+        </details>
+        <button type="button" id="read-one" disabled>OCR current image</button>
+        <button type="button" id="read-all" class="marker" disabled>OCR all images</button>
+        <div class="progress" id="progress" hidden>
+          <div class="progress-text"><span id="progress-label"></span><span id="progress-percent"></span></div>
+          <progress id="progress-bar" max="1" value="0" aria-labelledby="progress-label"></progress>
+        </div>
+        <button type="button" id="cancel" hidden>Cancel</button>
+      </div>
+    </header>
+
+    <div id="notices" role="region" aria-label="Messages"></div>
+    <p class="visually-hidden" id="live" role="status"></p>
+    <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple class="visually-hidden" tabindex="-1" aria-label="Choose images" />
+
+    <main>
+      <section id="start" aria-labelledby="start-title">
+        <div class="start-sheet">
+          <svg class="start-art" viewBox="0 0 300 170" aria-hidden="true">
+            <g transform="rotate(-5 90 90)">
+              <path class="art-under" d="M28 14h128v146H28z" />
+              <path class="art-under-ink" d="M44 36h62M58 56h72M58 72h60M72 88h54M72 104h62M44 124h80" />
+              <path class="art-under-dot" d="M47 56h.1M47 72h.1M61 88h.1M61 104h.1" />
+            </g>
+            <path class="art-over" d="M138 10h134v152H138z" />
+            <path class="art-ink" d="M156 34h66M172 56h76M172 73h64M188 90h58M188 107h66M156 130h86" />
+            <path class="art-dot" d="M160 56h.1M160 73h.1M176 90h.1M176 107h.1" />
+          </svg>
+          <h2 id="start-title">Drop photos of your pages here</h2>
+          <p>TextLift reads them and gives you the text with its indents, bullets, numbering and paragraph gaps still in place.</p>
+          <button type="button" class="primary" id="choose">Choose images</button>
+          <p class="hint">PNG, JPG or WEBP, as many as you like.</p>
+        </div>
+      </section>
+
+      <section id="pages" aria-labelledby="pages-title">
+        <div class="pane-head">
+          <h2 id="pages-title">Images <span id="page-count"></span></h2>
+          <button type="button" class="quiet" id="sort">Sort by name</button>
+        </div>
+        <ol id="page-list"></ol>
+        <p class="visually-hidden" id="reorder-help">Press the arrow keys to move this image in the order.</p>
+        <button type="button" id="add-more"><svg class="icon"><use href="#i-plus" /></svg>Add images</button>
+      </section>
+
+      <section id="viewer" aria-labelledby="viewer-title">
+        <div class="pane-head">
+          <h2 id="viewer-title">Image</h2>
+          <button type="button" class="quiet toggle" id="select-area" aria-pressed="false"><svg class="icon"><use href="#i-crop" /></svg>Select area</button>
+          <div class="group" role="group" aria-label="Zoom">
+            <button type="button" class="quiet square" id="zoom-out" aria-label="Zoom out"><svg class="icon"><use href="#i-minus" /></svg></button>
+            <output id="zoom-level">100%</output>
+            <button type="button" class="quiet square" id="zoom-in" aria-label="Zoom in"><svg class="icon"><use href="#i-plus" /></svg></button>
+            <button type="button" class="quiet" id="zoom-fit">Fit</button>
+          </div>
+        </div>
+        <div id="stage" tabindex="0" role="region" aria-label="Page image">
+          <div id="canvas">
+            <img id="image" alt="" draggable="false" />
+            <div id="selection" role="group" tabindex="0" aria-label="Selected area" aria-describedby="selection-help" hidden>
+              <span data-edge="nw"></span><span data-edge="n"></span><span data-edge="ne"></span><span data-edge="e"></span>
+              <span data-edge="se"></span><span data-edge="s"></span><span data-edge="sw"></span><span data-edge="w"></span>
+            </div>
+          </div>
+          <p id="stage-message" hidden></p>
+        </div>
+        <p class="visually-hidden" id="selection-help">Arrow keys move the area. Shift and arrow keys resize it. Enter reads it. Escape clears it.</p>
+        <div id="area-panel">
+          <div class="area-actions">
+            <button type="button" id="area-read">OCR selected area</button>
+            <button type="button" class="quiet" id="area-clear">Clear selection</button>
+            <p class="hint" id="area-message" role="status"></p>
+          </div>
+          <div id="area-result" hidden>
+            <label for="area-text">Text from the selected area</label>
+            <textarea id="area-text" class="page-text" rows="4" wrap="off" spellcheck="false"></textarea>
+            <button type="button" id="area-copy"><svg class="icon"><use href="#i-copy" /></svg>Copy</button>
+          </div>
+        </div>
+        <div id="page-notes"></div>
+        <details class="settings">
+          <summary>Image cleanup<svg class="icon"><use href="#i-down" /></svg></summary>
+          <div class="settings-body">
+            <label class="check"><input type="checkbox" id="preview" /><span>Show the cleaned-up image<small>What text recognition actually sees</small></span></label>
+            <div id="process-options"></div>
+          </div>
+        </details>
+      </section>
+
+      <section id="text" aria-labelledby="text-title">
+        <div class="pane-head">
+          <h2 id="text-title">Text</h2>
+          <p id="text-status"></p>
+          <button type="button" class="quiet" id="restore" hidden><svg class="icon"><use href="#i-undo" /></svg><span id="restore-label">Restore my edits</span></button>
+          <button type="button" class="quiet" id="copy-page"><svg class="icon"><use href="#i-copy" /></svg>Copy</button>
+        </div>
+        <div id="offer" role="alert" hidden>
+          <p>A new version of this text is ready. Yours has edits, so it was left alone.</p>
+          <button type="button" class="primary" id="offer-accept">Use new version</button>
+          <button type="button" id="offer-decline">Keep mine</button>
+        </div>
+        <textarea id="page-text" class="page-text" wrap="off" spellcheck="false" aria-labelledby="text-title"></textarea>
+        <details class="settings">
+          <summary>Advanced: layout<svg class="icon"><use href="#i-down" /></svg></summary>
+          <div class="settings-body" id="layout-options"></div>
+        </details>
+        <div class="export" role="group" aria-label="Export all images">
+          <button type="button" id="copy-all">Copy all text</button>
+          <button type="button" id="save-txt">Download .txt</button>
+          <button type="button" class="primary" id="make-pdf">Make PDF</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="choice" aria-labelledby="choice-title">
+      <form method="dialog">
+        <h2 id="choice-title"></h2>
+        <p id="choice-text"></p>
+        <div class="dialog-actions" id="choice-actions"></div>
+      </form>
+    </dialog>
+
+    <dialog id="pdf" aria-labelledby="pdf-title">
+      <form method="dialog">
+        <h2 id="pdf-title">Make PDF</h2>
+        <p class="hint">Real text you can select and search. Each image starts a new page.</p>
+        <div class="fields">
+          <label>Paper<select id="pdf-size"><option value="a4">A4</option><option value="letter">Letter</option></select></label>
+          <label>Text size<select id="pdf-font"><option value="auto">Fit width</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option></select></label>
+          <label>Margins<select id="pdf-margin"><option value="36">Narrow</option><option value="54" selected>Normal</option><option value="72">Wide</option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pdf-numbers" checked /><span>Add "Page N" at the foot</span></label>
+        <fieldset id="pdf-missing" hidden>
+          <legend id="pdf-missing-title"></legend>
+          <label class="check"><input type="radio" name="missing" value="skip" checked /><span>Leave them out</span></label>
+          <label class="check"><input type="radio" name="missing" value="blank" /><span>Give each a blank page</span></label>
+          <button type="button" id="pdf-read-first">OCR them first</button>
+        </fieldset>
+        <p class="warning" id="pdf-glyphs" role="alert" hidden></p>
+        <p class="warning" id="pdf-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="pdf-cancel">Cancel</button>
+          <button type="button" class="primary" id="pdf-go">Make PDF</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="drop-veil" aria-hidden="true"><p>Drop to add images</p></div>
+
+    <svg id="icons" aria-hidden="true">
+      <symbol id="i-lock" viewBox="0 0 20 20"><path d="M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 6 0V9" /></symbol>
+      <symbol id="i-theme" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" /><path d="M10 3.5v13a6.5 6.5 0 0 0 0-13z" fill="currentColor" /></symbol>
+      <symbol id="i-down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 20 20"><path d="M4 10h12" /></symbol>
+      <symbol id="i-crop" viewBox="0 0 20 20"><path d="M3.5 7V3.5H7M13 3.5h3.5V7M16.5 13v3.5H13M7 16.5H3.5V13" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 20 20"><path d="M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7" /></symbol>
+      <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M3.5 7.5H12a4.5 4.5 0 0 1 0 9H8" /></symbol>
+      <symbol id="i-x" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></symbol>
+      <symbol id="i-grip" viewBox="0 0 20 20"><path d="M4 7h12M4 10h12M4 13h12" /></symbol>
+    </svg>
+  </body>
+</html>
